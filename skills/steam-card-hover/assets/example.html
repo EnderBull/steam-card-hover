@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>steam-card-hover 示例</title>
+<link rel="stylesheet" href="steam-card-hover.css">
+<link rel="stylesheet" href="steam-card-hover-masks.css">
+<style>
+  body { margin: 0; padding: 40px 60px 200px; background: #1b1e24; color: #8b96a3;
+         font: 13px/1.6 "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+  h2 { color: #dcdedf; font-size: 14px; font-weight: 600; margin: 56px 0 18px; }
+  .row { display: flex; gap: 8px; align-items: flex-start; }
+  .tile { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end;
+          padding: 10px; box-sizing: border-box; color: #fff; font: 600 13px/1.3 Arial, sans-serif;
+          background: linear-gradient(160deg, #47bfff, #1a44c2 60%, #0b1430); }
+  .tile small { font-weight: 400; opacity: .7; }
+</style>
+</head>
+<body>
+
+<h2>1. create()：用图片创建卡牌（Steam 默认参数：已拥有 ×2.5 / 未拥有 ×1.5）</h2>
+<div class="row" id="row1"></div>
+
+<h2>2. enhance()：原地增强页面里已有的 &lt;img&gt;（保留原宽度与比例，自定义参数）</h2>
+<div class="row">
+  <img id="existing" width="160" alt="已有图片">
+</div>
+
+<h2>3. autoInit()：声明式 data-* 属性</h2>
+<div class="row">
+  <img data-steam-card data-scale="1.6" data-radius="8" data-glow-base="10" width="120" alt="data 属性">
+  <img data-steam-card data-variant="unowned" width="120" alt="未拥有">
+</div>
+
+<h2>4. content：任意 HTML 作为卡面</h2>
+<div class="row" id="row4"></div>
+
+<script src="steam-card-hover.js"></script>
+<script>
+  // 演示用图片：SVG 渐变（实际使用时换成真实图片 URL）
+  const art = (c1, c2, w = 224, h = 261) =>
+    "data:image/svg+xml," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+        <rect width="100%" height="100%" fill="url(#g)"/>
+        <circle cx="${w * 0.65}" cy="${h * 0.3}" r="${w * 0.12}" fill="#fff" opacity=".85"/>
+        <path d="M0 ${h * 0.75} Q ${w * 0.3} ${h * 0.55} ${w * 0.6} ${h * 0.72} T ${w} ${h * 0.7} V ${h} H 0Z" fill="#0008"/>
+      </svg>`);
+
+  // 1. create
+  const row1 = document.getElementById("row1");
+  [["#e08a4a", "#1b2a4a"], ["#5f9a6a", "#0f2a24"], ["#2f6f9a", "#06182e"]].forEach(([a, b], i) =>
+    SteamCardHover.create({ image: art(a, b), alt: "card " + i }).mount(row1));
+  [["#c0503a", "#2a1414"], ["#5a3f8a", "#120c2a"]].forEach(([a, b], i) =>
+    SteamCardHover.create({ image: art(a, b), alt: "locked " + i, variant: "unowned" }).mount(row1));
+
+  // 2. enhance（16:10 图片，比例跟随原图）
+  const img = document.getElementById("existing");
+  img.src = art("#d0b050", "#2a2410", 320, 200);
+  img.addEventListener("load", () => {
+    SteamCardHover.enhance(img, {
+      scale: 1.4, radius: 6, angleRange: 60, sigmoidRange: 1.5,
+      onClick: (card) => console.log("点击了：" + card.options.alt),
+    });
+  }, { once: true });
+
+  // 3. autoInit（真实页面里 <img> 一般已有 src；这里为演示动态赋值）
+  const autoImgs = document.querySelectorAll("img[data-steam-card]");
+  autoImgs[0].src = art("#47bfff", "#1a44c2");
+  autoImgs[1].src = art("#e04a8a", "#3a2a9a");
+  Promise.all([...autoImgs].map((im) => im.decode().catch(() => {}))).then(() => SteamCardHover.autoInit());
+
+  // 4. content
+  const row4 = document.getElementById("row4");
+  SteamCardHover.create({
+    content: '<div class="tile">任意 HTML<small>文字、图标、按钮都可以作为卡面</small></div>',
+    width: 130, aspect: 3 / 4, scale: 1.5, radius: 10, glowBase: 10,
+  }).mount(row4);
+</script>
+</body>
+</html>

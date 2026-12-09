@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam 集换式卡牌悬停交互复刻</title>
+<link rel="stylesheet" href="css/steam-card-masks.css">
+<link rel="stylesheet" href="css/steam-trading-card.css">
+<link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<div class="layout">
+  <!-- 卡牌舞台 -->
+  <main class="stage">
+    <div class="group">
+      <div class="group-label">已拥有 <span id="lblOwned">×2.5</span></div>
+      <div class="tc-list" id="listOwned" role="list"></div>
+    </div>
+    <div class="group">
+      <div class="group-label">未拥有 <span id="lblUnowned">×1.5</span></div>
+      <div class="tc-list" id="listUnowned" role="list"></div>
+    </div>
+
+    <div class="readout" id="readout">
+      <div><span>悬停卡牌</span><b data-k="card">—</b></div>
+      <div><span>rotateX</span><b data-k="rotX">—</b></div>
+      <div><span>rotateY</span><b data-k="rotY">—</b></div>
+      <div><span>brightness</span><b data-k="brightness">—</b></div>
+      <div><span>放大倍数 / 右缘偏移</span><b data-k="scale">—</b></div>
+    </div>
+  </main>
+
+  <!-- 参数面板 -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h1>悬停效果参数</h1>
+      <button type="button" id="reset">恢复 Steam 默认值</button>
+    </div>
+
+    <section>
+      <h2>放大</h2>
+      <div class="ctl" data-key="scaleOwned" data-min="1" data-max="4" data-step="0.05" data-unit="×" data-digits="2">
+        <label>已拥有放大倍数</label>
+      </div>
+      <div class="ctl" data-key="scaleUnowned" data-min="1" data-max="4" data-step="0.05" data-unit="×" data-digits="2">
+        <label>未拥有放大倍数</label>
+      </div>
+      <div class="ctl" data-key="scaleDuration" data-min="0" data-max="2000" data-step="10" data-unit="ms" data-digits="0">
+        <label>放大过渡时长</label>
+      </div>
+      <p class="hint">静止时卡牌为 <code>scale(1/倍数)</code>，悬停时以 ease 过渡到 <code>scale(1)</code>。</p>
+    </section>
+
+    <section>
+      <h2>倾斜</h2>
+      <div class="ctl" data-key="sigmoidRange" data-min="0.05" data-max="5" data-step="0.05" data-unit="" data-digits="2">
+        <label>S 曲线输入范围 k</label>
+      </div>
+      <div class="ctl" data-key="angleRange" data-min="0" data-max="90" data-step="0.5" data-unit="°" data-digits="1">
+        <label>角度映射上限 A</label>
+      </div>
+      <div class="ctl" data-key="tiltDuration" data-min="0" data-max="600" data-step="10" data-unit="ms" data-digits="0">
+        <label>跟手过渡时长</label>
+      </div>
+      <div class="ctl" data-key="perspective" data-min="100" data-max="2000" data-step="10" data-unit="px" data-digits="0">
+        <label>透视距离 perspective</label>
+      </div>
+      <div class="derived">有效最大倾斜 <b id="effAngle">±20.80°</b></div>
+      <svg class="curve" id="curve" viewBox="0 0 300 150" aria-label="鼠标位置到倾斜角的映射曲线"></svg>
+      <p class="hint">鼠标在卡牌上的位置归一化为 −1…1，乘以 k 后经 sigmoid 压成 0…1，再映射到 ±A。
+        有效最大倾斜 = A·(2·σ(k)−1)。虚线为不经 S 曲线的线性映射。</p>
+    </section>
+
+    <section>
+      <h2>亮度</h2>
+      <div class="ctl" data-key="brightnessMin" data-min="0" data-max="2" data-step="0.001" data-unit="" data-digits="3">
+        <label>最暗（鼠标在底边）</label>
+      </div>
+      <div class="ctl" data-key="brightnessMax" data-min="0" data-max="3" data-step="0.001" data-unit="" data-digits="3">
+        <label>最亮（鼠标在顶边）</label>
+      </div>
+      <label class="check"><input type="checkbox" id="linkBrightness" checked> 随倾斜联动（Steam 原逻辑 brightness = 1 + rotateX/45）</label>
+      <div class="brightness-bar" id="brightnessBar"><i></i></div>
+    </section>
+
+    <section>
+      <h2>卡面图片</h2>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="imgfile" accept="image/*" multiple hidden>
+        <b>选择图片</b> 或把图片拖到这里 / 卡牌区域
+        <small>选 1 张：6 张卡牌都用它；选多张：依次分配</small>
+      </label>
+      <div class="imgrow">
+        <input type="text" id="imgurl" placeholder="或粘贴图片链接">
+        <button type="button" id="applyimg">应用</button>
+        <button type="button" id="resetimg">还原默认</button>
+      </div>
+      <div class="radios">
+        <span>卡牌比例</span>
+        <label><input type="radio" name="aspect" value="steam" checked> Steam 224:261（居中裁切）</label>
+        <label><input type="radio" name="aspect" value="image"> 跟随图片</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>其他</h2>
+      <label class="check"><input type="checkbox" id="bigglow"> 放大高光层（font-size 0.1px → 10px，非原效果）</label>
+      <label class="check"><input type="checkbox" id="outline"> 显示占位框</label>
+    </section>
+  </aside>
+</div>
+
+<script src="js/placeholder.js"></script>
+<script src="js/card-art.js"></script>
+<script src="js/steam-trading-card.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

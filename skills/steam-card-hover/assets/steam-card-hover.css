@@ -1,0 +1,141 @@
+/*!
+ * steam-card-hover 样式。数值 1:1 取自 Steam 客户端 steamui/css/ui.css（2026-12），
+ * 括号内为客户端原哈希类名。可调值通过 CSS 变量暴露，由 JS 按实例写到 .stc-wrapper 上。
+ * 所有盒模型显式写明，避免被宿主页面的全局 reset（如 *{box-sizing:border-box}）改变尺寸。
+ */
+
+/* ---- 外壳 (-Eg4Kk-lyFI-)：在布局中占据「缩小后」的尺寸 ---- */
+.stc-wrapper {
+  position: relative;
+  box-sizing: content-box;
+  transform-style: flat;
+  width: 85px;              /* Steam 右栏卡牌最大宽度；用 options.width 或自定义 CSS 覆盖 */
+  flex: none;
+  transition-property: z-index;
+  /* 移出后在放大过渡期间保持 z-index:9，让缩回中的卡牌仍盖住邻居 (wQglBzCOM6Q-) */
+  animation: var(--stc-scale-duration, 0.32s) forwards stc-zindex-settle;
+}
+.stc-wrapper.stc-animate:hover {
+  z-index: 10;
+  animation-name: none;
+}
+@keyframes stc-zindex-settle {
+  0%  { z-index: 9; }
+  99% { z-index: 9; }
+  to  { z-index: 1; }
+}
+
+/* ---- 卡牌本体 (ZOcxh9dTYM8-)：按放大后尺寸绝对定位，静止时 scale(1/倍数) ---- */
+.stc-card {
+  position: absolute;
+  box-sizing: content-box;
+  perspective: var(--stc-perspective, 500px);
+  transform-style: flat;
+  transition-property: transform;
+  transition-duration: var(--stc-scale-duration, 0.32s);
+  transition-timing-function: ease;
+  outline: none;
+}
+.stc-card.stc-clickable { cursor: pointer; }
+.stc-card:focus-visible .stc-container { box-shadow: 0 0 0 2px #1a9fff; }
+
+/* ---- 3D 旋转容器 (u0Z54CBaCPE-) ---- */
+.stc-container {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  box-sizing: content-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000;
+  border: 0.5px solid #000;
+  border-radius: var(--stc-radius, 2px);
+  box-shadow: 0 0 0 1px #0000;
+  transition-property: transform, box-shadow;
+  transition-duration: var(--stc-tilt-duration, 0s), var(--stc-shadow-duration, 0.21s);
+  transition-timing-function: ease-in-out;
+}
+.stc-wrapper.stc-animate .stc-card:hover .stc-container {
+  box-shadow: var(--stc-shadow, 10px 20px 32px 1px #000000ab);
+}
+
+/* ---- 卡面 (qlNSqVdZTIM-) ---- */
+.stc-media {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  /* Steam 无此过渡；tiltDuration>0 时让亮度与倾斜同步 */
+  transition: filter var(--stc-tilt-duration, 0s) ease-in-out;
+}
+img.stc-media { object-fit: var(--stc-fit, cover); }
+.stc-content { overflow: hidden; }
+
+/* 未拥有 (MSjDvepf0g0-) / 加载中 (IzVoYePg7F8-) */
+.stc-wrapper.stc-unowned .stc-container,
+.stc-card.stc-loading .stc-container {
+  background-color: #394149;
+  border-color: #0000;
+}
+.stc-wrapper.stc-unowned .stc-card.stc-loaded .stc-media { opacity: 0.3; }
+.stc-card.stc-loading .stc-media { opacity: 0; }
+.stc-card.stc-errored img.stc-media { visibility: hidden; }
+
+/* 加载失败时显示的文字 (Hfe0edN6RZs-) */
+.stc-title {
+  position: absolute;
+  top: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 5px;
+  text-align: center;
+  color: #fff;
+  font-size: 12px;
+  display: none;
+}
+.stc-title.stc-title-visible { display: block; }
+
+/* ---- 纸纹光照层 (HUXXxnwSDAg- / G9t3xQKmCUo- / g57Ldsgsi0I-) ----
+   font-size 即高光的 em 基准：Steam 为 0.1px（20em 高光只有 2px，几乎不可见）。 */
+.stc-shine {
+  position: absolute;
+  inset: 0;
+  font-size: var(--stc-glow-base, 0.1px);
+  -webkit-mask-size: 30% 30%;
+          mask-size: 30% 30%;
+  -webkit-mask-repeat: repeat;
+          mask-repeat: repeat;
+}
+.stc-shine-s { -webkit-mask-image: var(--stc-bump-s); mask-image: var(--stc-bump-s); }
+.stc-shine-e { -webkit-mask-image: var(--stc-bump-e); mask-image: var(--stc-bump-e); }
+.stc-shine-w { -webkit-mask-image: var(--stc-bump-w); mask-image: var(--stc-bump-w); }
+.stc-no-texture .stc-shine { -webkit-mask-image: none; mask-image: none; }
+/* 卡面内有可点击元素时，光照层不拦截指针 */
+.stc-interactive .stc-shine { pointer-events: none; }
+
+/* ---- 径向高光 (XMMPX7v7eQk-) ---- */
+.stc-glow {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  width: 20em;
+  height: 20em;
+  margin-inline-start: -6em;
+  margin-top: -8em;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 40%, #ffffffb3 0%, #ffffff80 33%, #fff0 60% 100%);
+  transition: opacity var(--stc-shadow-duration, 0.21s) ease-in-out;
+}
+.stc-wrapper.stc-animate .stc-card:hover .stc-glow { opacity: 1; }
+
+/* ---- 减少动态效果 ---- */
+.stc-wrapper.stc-reduced,
+.stc-wrapper.stc-reduced .stc-card,
+.stc-wrapper.stc-reduced .stc-container,
+.stc-wrapper.stc-reduced .stc-glow {
+  animation-duration: 0s;
+  transition-duration: 0s;
+}

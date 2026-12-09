@@ -1,0 +1,164 @@
+/* =====================================================================
+   Steam 客户端「库 → 游戏详情 → 集换式卡牌」卡牌样式（1:1 还原）
+   来源：Steam 客户端 steamui/css/ui.css（SteamDatabase/SteamTracking 追踪，2026-12）
+   类名已从 CSS Modules 哈希还原为可读名，注释中保留原哈希以便对照。
+   ===================================================================== */
+
+/* ---- 卡牌列表容器 (PQn  _3GoV0Sgp7ic-) ---- */
+.tc-list {
+  flex-flow: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  display: flex;
+}
+
+/* ---- 卡牌占位外壳 (RQn  -Eg4Kk-lyFI-) ----
+   只负责在流式布局里占据“缩小后”的尺寸；真正的卡牌绝对定位在里面。 */
+.tc-wrapper {
+  transform-style: flat;
+  width: 31%;
+  min-width: 56px;
+  max-width: 85px;
+  position: relative;
+}
+
+.tc-wrapper {
+  transition-property: z-index;
+  /* 鼠标移出后 0.32s 内保持 z-index:9，让正在缩回的卡牌仍压在邻居上方 */
+  animation: var(--tc-scale-duration, 0.32s) forwards tc-zindex-settle;   /* wQglBzCOM6Q-（时长随放大过渡） */
+}
+.tc-wrapper.tc-animate:hover {                  /* mNVfMlNyTfg- */
+  z-index: 10;
+  animation-name: none;
+}
+@keyframes tc-zindex-settle {
+  0%   { z-index: 9; }
+  99%  { z-index: 9; }
+  to   { z-index: 1; }
+}
+
+/* ---- 卡牌本体 (VQn  ZOcxh9dTYM8-) ----
+   尺寸 = 放大后尺寸；静止时 transform: scale(1/cardScale) 缩回，悬停时 scale(1.0)。 */
+.tc-card {
+  perspective: var(--tc-perspective, 500px);
+  transform-style: flat;
+  font-size: 0.1px;            /* 原样保留：导致 20em 的高光层只有 2px（见 README） */
+  transition-property: transform;
+  transition-duration: var(--tc-scale-duration, 0.32s);  /* 默认 ease */
+  position: absolute;
+}
+
+/* ---- 3D 旋转容器 (HQn  u0Z54CBaCPE-) ---- */
+.tc-card .tc-container {
+  top: 0;
+  background-color: #000;
+  border: 0.5px solid #000;
+  border-radius: 2px;
+  width: 100%;
+  height: 100%;
+  transition-property: transform, box-shadow;
+  transition-duration: var(--tc-tilt-duration, 0s), 0.21s;   /* 旋转默认无过渡（逐帧跟手），阴影 0.21s */
+  transition-timing-function: ease-in-out;
+  position: absolute;
+  inset-inline-start: 0;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #0000;
+}
+
+/* ---- 加载失败时显示的卡名 (UQn  Hfe0edN6RZs-) ---- */
+.tc-card .tc-title {
+  box-sizing: border-box;
+  text-align: center;
+  color: #fff;
+  width: 100%;
+  padding: 0 5px;
+  font-size: 12px;
+  display: none;
+  position: absolute;
+  top: 16px;
+}
+.tc-card .tc-title.tc-error { display: block; }  /* WQn  IVO2Xd6xfzo- */
+
+/* ---- 纸纹光照层 (PE7aODoJWe8- / GQn / KQn / qQn) ----
+   每层是一张方向性的纸张凹凸遮罩（北/南/东/西），里面放一个径向高光；
+   层的不透明度随倾斜角变化，模拟纸面纹理在不同方向光下的明暗。 */
+.tc-card .tc-shine-n,
+.tc-card .tc-shine-s,
+.tc-card .tc-shine-e,
+.tc-card .tc-shine-w {
+  top: 0;
+  inset-inline: 0;
+  position: absolute;
+  bottom: 0;
+  -webkit-mask-image: var(--tc-bump-n);
+  -webkit-mask-size: 30% 30%;
+  -webkit-mask-repeat: repeat;
+}
+.tc-card .tc-shine-n { -webkit-mask-image: var(--tc-bump-n); }  /* PE7aODoJWe8-（客户端未渲染） */
+.tc-card .tc-shine-s { -webkit-mask-image: var(--tc-bump-s); }  /* GQn  HUXXxnwSDAg- */
+.tc-card .tc-shine-e { -webkit-mask-image: var(--tc-bump-e); }  /* KQn  G9t3xQKmCUo- */
+.tc-card .tc-shine-w { -webkit-mask-image: var(--tc-bump-w); }  /* qQn  g57Ldsgsi0I- */
+
+/* ---- 径向高光 (JQn  XMMPX7v7eQk-) ---- */
+.tc-card .tc-glow {
+  pointer-events: none;
+  inset-inline-start: 0;
+  margin-inline-start: -6em;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 40%,
+    #ffffffb3 0%,
+    #ffffff80 33%,
+    #fff0 60% 100%
+  );
+  width: 20em;
+  height: 20em;
+  margin-top: -8em;
+  transition: opacity 0.21s ease-in-out;
+  position: absolute;
+  top: 0;
+}
+
+.tc-card.tc-clickable { cursor: pointer; }  /* GVclM0SWAIA- */
+
+/* ---- 卡图 (QQn  qlNSqVdZTIM-) ---- */
+/* Steam 原样式为 width:100%; margin-bottom:-2.5%（按宽铺满，高度随图）。
+   这里改为整张铺满卡牌：比例与卡牌一致时视觉完全相同；
+   比例不一致时居中裁切，不会露出底板，也不会变形。 */
+.tc-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Steam 无此过渡；仅当「倾斜过渡」滑块 > 0 时让亮度与旋转同步过渡 */
+  transition: filter var(--tc-tilt-duration, 0s) ease-in-out;
+}
+
+/* 未拥有 (YQn  MSjDvepf0g0-) / 加载中 (XQn  IzVoYePg7F8-) */
+.tc-card.tc-unowned .tc-container,
+.tc-card.tc-loading .tc-container {
+  background-color: #394149;
+  border: 0.5px solid #0000;
+}
+/* 未拥有 + 已加载 (ZQn  BlzDnGuOY9Y-)：卡图 30% 不透明（filter 由内联样式覆盖） */
+.tc-card.tc-unowned.tc-loaded .tc-image {
+  opacity: 0.3;
+  filter: saturate(0.1);
+}
+
+.tc-card.tc-animate:hover .tc-glow { opacity: 1; }
+.tc-card.tc-animate:hover .tc-container {
+  box-shadow: 10px 20px 32px 1px #000000ab;
+}
+
+.tc-card.tc-loading .tc-image { opacity: 0; }
+.tc-card.tc-loaded .tc-image { opacity: 1; }
+
+/* =====================================================================
+   诊断开关（非 Steam 原样式，仅在调试面板勾选时生效）
+   ===================================================================== */
+/* 把高光层的 em 基准从 0.1px 改为 10px：20em → 200px，用于观察设计意图中的光斑 */
+.tc-debug-bigglow .tc-card .tc-container { font-size: 10px; }
+/* 显示布局占位框 */
+.tc-debug-outline .tc-wrapper { outline: 1px dashed #47bfff80; }

@@ -1,0 +1,124 @@
+/* 演示页布局（非 Steam 样式） */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 13px/1.5 "PingFang SC", "Microsoft YaHei", "Motiva Sans", Arial, sans-serif;
+  color: #b8c4d0;
+  background: #14171c;
+  -webkit-font-smoothing: antialiased;
+}
+
+.layout { display: flex; min-height: 100vh; }
+
+/* ---- 卡牌舞台：背景取 Steam 库详情页底色，便于对比阴影与亮度 ---- */
+.stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 110px;
+  padding: 120px 40px 40px;
+  background: radial-gradient(73% 81% at 0 0, #24282f 86%, #000 196%);
+  position: relative;
+}
+.group { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.group-label { font-size: 12px; color: #6b7a8c; letter-spacing: 0.5px; }
+.group-label span { color: #47bfff; margin-left: 4px; }
+
+/* Steam 右栏中卡牌外壳宽度上限即 85px，这里固定为该值 */
+.stage .tc-list { margin: 0; }
+.stage .tc-wrapper { width: 85px; min-width: 0; max-width: none; }
+
+.readout {
+  position: absolute;
+  left: 16px; right: 16px; bottom: 16px;
+  display: grid;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 6px;
+  font-family: Consolas, "SF Mono", Menlo, monospace;
+}
+.readout div { background: #0b0f15b3; border-radius: 3px; padding: 6px 10px; min-width: 0; }
+.readout span { display: block; color: #6b7a8c; font-size: 10px; }
+.readout b { color: #e6edf3; font-weight: 400; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+/* ---- 参数面板 ---- */
+.panel {
+  width: 360px;
+  flex: none;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  background: #0d1117;
+  border-left: 1px solid #222a35;
+  padding: 18px 20px 30px;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.panel h1 { font-size: 15px; color: #e6edf3; margin: 0; font-weight: 600; }
+.panel h2 {
+  font-size: 12px; color: #47bfff; margin: 18px 0 10px; font-weight: 600;
+  letter-spacing: 1px; padding-bottom: 6px; border-bottom: 1px solid #1c2430;
+}
+.panel button {
+  background: #2a475e; color: #dcdedf; border: 0; border-radius: 3px;
+  padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.panel button:hover { background: #47bfff; color: #0b0f15; }
+
+.ctl { margin-bottom: 10px; }
+.ctl .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.ctl label { color: #b8c4d0; }
+.ctl .val { font-family: Consolas, "SF Mono", Menlo, monospace; color: #e6edf3; }
+.ctl .val.changed { color: #ffc95c; }
+.ctl .def { font-size: 10px; color: #56606d; margin-left: 6px; cursor: pointer; }
+.ctl .def:hover { color: #47bfff; }
+.ctl input[type="range"] { width: 100%; margin: 0; accent-color: #47bfff; }
+.ctl.disabled { opacity: 0.55; }
+
+.derived { margin: 4px 0 8px; color: #8b96a3; }
+.derived b { color: #e6edf3; font-family: Consolas, "SF Mono", Menlo, monospace; font-weight: 400; }
+
+.curve { width: 100%; height: auto; display: block; background: #0a0e13; border: 1px solid #1c2430; border-radius: 3px; }
+.curve text { font: 9px Consolas, Menlo, monospace; fill: #56606d; }
+
+.hint { color: #6b7a8c; font-size: 11px; margin: 6px 0 0; }
+.hint code { color: #8b96a3; }
+
+.check { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; cursor: pointer; }
+.check input { margin-top: 3px; }
+
+.brightness-bar {
+  position: relative; height: 14px; margin-top: 8px; border-radius: 2px;
+  background: linear-gradient(90deg, #000, #fff);
+}
+.brightness-bar i {
+  position: absolute; top: -3px; bottom: -3px;
+  border: 1px solid #47bfff; border-radius: 2px; background: #47bfff22;
+}
+
+.imgrow { display: flex; gap: 6px; margin-top: 8px; }
+.imgrow input {
+  flex: 1; min-width: 0; background: #1b222c; color: #dcdedf; border: 1px solid #2f3a48;
+  border-radius: 3px; padding: 4px 6px; font: inherit; font-size: 12px;
+}
+
+.dropzone {
+  display: block;
+  padding: 14px 12px;
+  border: 1px dashed #2f3a48;
+  border-radius: 4px;
+  text-align: center;
+  color: #8b96a3;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone b { color: #47bfff; font-weight: 600; }
+.dropzone small { display: block; color: #56606d; font-size: 11px; margin-top: 4px; }
+.dropzone:hover, .dropzone.over { border-color: #47bfff; background: #47bfff10; }
+.stage.over { outline: 2px dashed #47bfff; outline-offset: -12px; }
+
+.radios { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; align-items: center; }
+.radios span { color: #6b7a8c; width: 100%; font-size: 11px; }
+.radios label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
